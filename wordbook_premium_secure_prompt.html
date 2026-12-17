@@ -98,6 +98,17 @@
   }
   .remove:hover { border-color: var(--danger); }
 
+  .list .en { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .list .ar { max-width: 50%; }
+  .detail h2.long { font-size: 1.6rem; line-height: 1.3; }
+  .detail .arabic.long { font-size: 1.9rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .chip { font: inherit; font-size: 1rem; padding: 7px 13px; border-radius: 999px; border: 1px dashed var(--teal); background: transparent; color: var(--teal-dark); text-decoration: none; cursor: pointer; }
+  .chip.have { border-style: solid; background: #e0f0ec; }
+  .chip:disabled { opacity: .6; cursor: wait; }
+  .detail .syn-msg { margin-top: 8px; font-size: .95rem; color: var(--muted); }
+  .detail .syn-msg.error { color: var(--danger); }
+
   @media (prefers-reduced-motion: no-preference) {
     .detail { animation: rise .25s ease-out; }
     @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -479,14 +490,16 @@ async function lookUp(word) {
     contents: [{
       parts: [{
         text:
-          `The user typed this English word: "${word}".\n` +
-          `If it is a real English word (fix an obvious typo if needed), set isWord to true and fill the fields:\n` +
-          `- word: the correct English word in lowercase\n` +
-          `- arabic: the most common Arabic meaning (a word or short phrase, with no diacritics)\n` +
-          `- description: one short plain-English sentence explaining the word\n` +
-          `- example: one simple English sentence using the word\n` +
-          `- exampleArabic: the Arabic translation of that sentence\n` +
-          `If it is not a real English word, set isWord to false and leave the other fields as empty strings.`
+          `The user typed this text: "${word}".\n` +
+          `It should be English or Arabic (a word, a phrase or a short sentence). Fix an obvious typo if needed.\n` +
+          `If it is real English or Arabic text, set isValid to true and fill the fields:\n` +
+          `- word: the English text in lowercase (if the user typed Arabic, this is its most common English translation)\n` +
+          `- arabic: the Arabic text, with no diacritics (if the user typed English, its most common Arabic meaning; if the user typed Arabic, the corrected Arabic text)\n` +
+          `- description: one short plain-English sentence explaining it\n` +
+          `- example: one simple English sentence using it (if the input is already a full sentence, give a different, similar sentence)\n` +
+          `- exampleArabic: the Arabic translation of that example sentence\n` +
+          `- synonyms: up to 5 English words or phrases with the same meaning, lowercase (an empty array if there are none, for example for a full sentence)\n` +
+          `If it is neither English nor Arabic text, set isValid to false and leave the other fields empty.`
       }]
     }],
     generationConfig: {
@@ -494,14 +507,15 @@ async function lookUp(word) {
       responseSchema: {
         type: "OBJECT",
         properties: {
-          isWord: { type: "BOOLEAN" },
+          isValid: { type: "BOOLEAN" },
           word: { type: "STRING" },
           arabic: { type: "STRING" },
           description: { type: "STRING" },
           example: { type: "STRING" },
-          exampleArabic: { type: "STRING" }
+          exampleArabic: { type: "STRING" },
+          synonyms: { type: "ARRAY", items: { type: "STRING" } }
         },
-        required: ["isWord", "word", "arabic", "description", "example", "exampleArabic"]
+        required: ["isValid", "word", "arabic", "description", "example", "exampleArabic", "synonyms"]
       }
     }
   };
@@ -522,6 +536,36 @@ async function lookUp(word) {
   try { parsed = JSON.parse(text.replace(/```json|```/g, "").trim()); }
   catch { throw new Error("Gemini returned an unreadable answer. Try again."); }
   return parsed;
+}
+
+/* ---------- Adding words ---------- */
+const isArabic = (t) => /[\u0600-\u06FF]/.test(t);
+const clean = (t) => String(t).replace(/\s+/g, " ").trim();
+function findExisting(typed) {
+  const t = clean(typed);
+  return isArabic(t) ? entries.find(x => x.arabic === t) : entries.find(x => x.word === t.toLowerCase());
+}
+async function addWord(typed) {
+  typed = clean(typed);
+  if (typed.length > 200) throw new Error("That text is too long. Keep it under 200 characters.");
+  const existing = findExisting(typed);
+  if (existing) return { entry: existing, existed: true };
+  const r = await lookUp(typed);
+  if (!r.isValid || !r.word || !r.arabic) {
+    throw new Error(`"${typed}" doesn't look like valid English or Arabic text. Check the spelling.`);
+  }
+  const word = clean(r.word).toLowerCase();
+  const dup = entries.find(x => x.word === word);
+  if (dup) return { entry: dup, existed: true };
+  const entry = {
+    word, arabic: clean(r.arabic), description: r.description,
+    example: r.example, exampleArabic: r.exampleArabic,
+    synonyms: (r.synonyms || []).map(x => clean(x).toLowerCase()).filter(x => x && x !== word).slice(0, 5)
+  };
+  entries.push(entry);
+  entries.sort(byWord);
+  saveEntries(entries);
+  return { entry, existed: false };
 }
 
 /* ---------- Backup ---------- */
@@ -553,9 +597,9 @@ function importEntries(file) {
 /* ---------- Views ---------- */
 function renderHome(notice, highlight) {
   const input = el("input", {
-    type: "text", id: "word", placeholder: "Type an English word",
+    type: "text", id: "word", dir: "auto", placeholder: "Type a word or phrase, English or Arabic",
     autocomplete: "off", autocapitalize: "none", spellcheck: "false",
-    "aria-label": "English word"
+    "aria-label": "Word or phrase in English or Arabic"
   });
   const btn = el("button", { class: "primary", type: "submit", text: "Look up" });
   const status = el("div", { class: "status", role: "status", "aria-live": "polite", text: notice || "" });
@@ -565,33 +609,15 @@ function renderHome(notice, highlight) {
       e.preventDefault();
       const typed = input.value.trim();
       if (!typed) return;
-      if (/\s/.test(typed)) {
-        status.className = "status error";
-        status.textContent = "Enter one word at a time.";
-        return;
-      }
-      const existing = entries.find(x => x.word === typed.toLowerCase());
-      if (existing) { renderHome(`"${existing.word}" is already in your list.`, existing.word); return; }
+      const found = findExisting(typed);
+      if (found) { renderHome(`"${found.word}" is already in your list.`, found.word); return; }
 
       btn.disabled = true;
       status.className = "status";
       status.textContent = `Looking up "${typed}"…`;
       try {
-        const r = await lookUp(typed);
-        if (!r.isWord || !r.arabic) {
-          status.className = "status error";
-          status.textContent = `"${typed}" doesn't look like an English word. Check the spelling.`;
-          return;
-        }
-        const word = r.word.toLowerCase();
-        entries = entries.filter(x => x.word !== word);
-        entries.push({
-          word, arabic: r.arabic, description: r.description,
-          example: r.example, exampleArabic: r.exampleArabic
-        });
-        entries.sort(byWord);
-        saveEntries(entries);
-        renderHome(`Added "${word}".`, word);
+        const { entry, existed } = await addWord(typed);
+        renderHome(existed ? `"${entry.word}" is already in your list.` : `Added "${entry.word}".`, entry.word);
       } catch (err) {
         status.className = "status error";
         status.textContent = err.message;
@@ -634,7 +660,7 @@ function renderHome(notice, highlight) {
 
   app.replaceChildren(
     el("h1", { text: "Word Book" }),
-    el("p", { class: "sub", text: "English words with Arabic meanings." }),
+    el("p", { class: "sub", text: "English and Arabic words, phrases and meanings." }),
     form, status,
     entries.length ? el("p", { class: "count", text: `${entries.length} word${entries.length === 1 ? "" : "s"}` }) : null,
     entries.length ? list : el("p", { class: "empty", text: "No words yet. Type one above to add it to your list." }),
@@ -647,18 +673,43 @@ function renderHome(notice, highlight) {
   }
 }
 
-function renderDetail(word) {
+function renderSynonyms(e) {
+  const syns = e.synonyms || [];
+  if (!syns.length) return null;
+  const msg = el("p", { class: "syn-msg", role: "status" });
+  const chips = el("div", { class: "chips" });
+  for (const s of syns) {
+    const have = entries.find(x => x.word === s);
+    if (have) {
+      chips.append(el("a", { class: "chip have", href: "#/word/" + encodeURIComponent(have.word), text: s }));
+    } else {
+      const b = el("button", { class: "chip", type: "button", text: "+ " + s });
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        msg.className = "syn-msg";
+        msg.textContent = `Adding "${s}"…`;
+        try { await addWord(s); renderDetail(e.word, true); }
+        catch (err) { b.disabled = false; msg.className = "syn-msg error"; msg.textContent = err.message; }
+      });
+      chips.append(b);
+    }
+  }
+  return el("div", {}, el("h3", { text: "Similar words (tap + to add)" }), chips, msg);
+}
+
+function renderDetail(word, keepScroll) {
   const e = entries.find(x => x.word === word);
   if (!e) { location.hash = "#/"; return; }
 
   const card = el("article", { class: "detail" },
-    el("h2", { text: e.word }),
-    el("div", { class: "arabic", lang: "ar", dir: "rtl", text: e.arabic }),
+    el("h2", { class: e.word.length > 24 ? "long" : "", text: e.word }),
+    el("div", { class: "arabic" + (e.arabic.length > 16 ? " long" : ""), lang: "ar", dir: "rtl", text: e.arabic }),
     el("h3", { text: "Meaning" }),
     el("p", { text: e.description }),
     el("h3", { text: "Example" }),
     el("p", { class: "example", text: e.example }),
     e.exampleArabic ? el("div", { class: "example-ar", lang: "ar", dir: "rtl", text: e.exampleArabic }) : null,
+    renderSynonyms(e),
     el("button", {
       class: "remove", type: "button", text: "Remove word",
       onclick: () => {
@@ -673,7 +724,7 @@ function renderDetail(word) {
     el("a", { class: "back", href: "#/", text: "‹ All words" }),
     card
   );
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
 }
 
 /* ---------- Router ---------- */
