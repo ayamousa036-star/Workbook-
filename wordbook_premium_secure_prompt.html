@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Book: English to Arabic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e8eeec;
+    --card: #fbfdfc;
+    --ink: #14282b;
+    --muted: #55696b;
+    --teal: #0e6f6a;
+    --teal-dark: #0a524e;
+    --brass: #a8761a;
+    --line: #c5d3d0;
+    --danger: #a33a2c;
+    --sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --arabic: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+
+  form { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1; min-width: 0;
+    font: inherit; font-size: 1.05rem;
+    padding: 13px 14px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  input[type="text"]::placeholder { color: #8a9c9d; }
+  button { font: inherit; cursor: pointer; }
+  .primary {
+    padding: 0 20px;
+    border: 0; border-radius: 10px;
+    background: var(--teal); color: #fff; font-weight: 600;
+  }
+  .primary:hover { background: var(--teal-dark); }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+
+  .status { min-height: 1.5em; margin: 10px 2px 0; font-size: .95rem; color: var(--muted); }
+  .status.error { color: var(--danger); }
+
+  .list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
+  .list a {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: inherit; text-decoration: none;
+  }
+  .list a:hover { border-color: var(--teal); }
+  .list .en { font-weight: 600; font-size: 1.15rem; }
+  .list .ar { font-family: var(--arabic); font-size: 1.6rem; font-weight: 700; color: var(--teal-dark); direction: rtl; text-align: right; }
+  .list a.new { border-color: var(--teal); background: #e0f0ec; }
+  .list .letter { margin: 14px 2px 0; font-weight: 800; font-size: 1.3rem; color: var(--brass); }
+  .count { margin: 18px 2px 0; color: var(--muted); font-size: .95rem; }
+  .tools { margin-top: 34px; display: flex; gap: 16px; }
+  .link { background: none; border: 0; padding: 0; color: var(--teal-dark); text-decoration: underline; }
+  .empty { margin-top: 28px; color: var(--muted); }
+
+  .back {
+    display: inline-block; margin-bottom: 18px;
+    color: var(--teal-dark); text-decoration: none; font-weight: 600;
+  }
+  .back:hover { text-decoration: underline; }
+  .detail { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 26px 22px; }
+  .detail h2 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; word-break: break-word; }
+  .detail .arabic {
+    font-family: var(--arabic); font-size: 3.2rem; line-height: 1.5;
+    color: var(--brass); direction: rtl; text-align: right; margin: 12px 0 6px;
+  }
+  .detail h3 { font-size: 1rem; font-weight: 600; color: var(--muted); margin: 22px 0 4px; }
+  .detail p { margin: 0; font-size: 1.1rem; max-width: 60ch; }
+  .detail .example { border-left: 4px solid var(--teal); padding-left: 14px; font-style: italic; }
+  .detail .example-ar { font-family: var(--arabic); font-size: 1.4rem; direction: rtl; text-align: right; margin-top: 8px; color: var(--teal-dark); }
+  .remove {
+    margin-top: 26px; background: none; border: 1px solid var(--line);
+    color: var(--danger); padding: 9px 14px; border-radius: 8px;
+  }
+  .remove:hover { border-color: var(--danger); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .detail { animation: rise .25s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+
+/* ===== Premium editorial redesign ===== */
+:root {
+  --paper: #f3f1eb;
+  --card: #fffefa;
+  --ink: #182724;
+  --muted: #71807a;
+  --teal: #245c50;
+  --teal-dark: #173f37;
+  --brass: #b58b52;
+  --line: #e2e1d8;
+  --danger: #a64e45;
+  --sans: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --arabic: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+}
+* { box-sizing: border-box; }
+html {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(181,139,82,.11), transparent 34rem),
+    radial-gradient(ellipse at 100% 24%, rgba(36,92,80,.08), transparent 32rem),
+    var(--paper);
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.6;
+  background: transparent;
+}
+main {
+  width: min(100% - 36px, 760px);
+  margin: 0 auto;
+  padding: clamp(34px, 7vw, 76px) 0 76px;
+}
+h1 {
+  position: relative;
+  width: fit-content;
+  margin: 0 0 7px;
+  font-size: clamp(2.35rem, 7vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  font-weight: 800;
+  color: #183b33;
+}
+h1::after {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 4px;
+  margin-top: 15px;
+  border-radius: 10px;
+  background: var(--brass);
+}
+.sub {
+  margin: 13px 0 30px;
+  color: var(--muted);
+  font-size: 1.02rem;
+  letter-spacing: .01em;
+}
+form {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(36,92,80,.12);
+  border-radius: 18px;
+  background: rgba(255,254,250,.86);
+  box-shadow: 0 12px 34px rgba(27,49,41,.07), 0 2px 6px rgba(27,49,41,.035);
+  backdrop-filter: blur(12px);
+}
+input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.04rem;
+  transition: background .2s ease, border-color .2s ease;
+}
+input[type="text"]::placeholder { color: #9ba49e; }
+input[type="text"]:focus {
+  border-color: rgba(36,92,80,.22);
+  background: #fff;
+}
+button { font: inherit; cursor: pointer; }
+.primary {
+  min-height: 48px;
+  padding: 0 23px;
+  border: 0;
+  border-radius: 12px;
+  color: #fffefa;
+  background: linear-gradient(135deg, #2e6b5c, #19483e);
+  font-weight: 700;
+  box-shadow: 0 5px 13px rgba(25,72,62,.18);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(25,72,62,.23);
+  filter: brightness(1.06);
+}
+.primary:active { transform: translateY(0); }
+.primary:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #c69b60; outline-offset: 3px; }
+.status {
+  min-height: 1.5em;
+  margin: 12px 5px 0;
+  color: var(--muted);
+  font-size: .92rem;
+}
+.status.error { color: var(--danger); }
+.count {
+  margin: 30px 4px 12px;
+  color: var(--muted);
+  font-size: .84rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list .letter {
+  grid-column: 1 / -1;
+  margin: 17px 3px 1px;
+  color: var(--brass);
+  font-size: .83rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.list a {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255,254,250,.82);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(27,49,41,.025);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.list a:hover {
+  transform: translateY(-2px);
+  border-color: rgba(36,92,80,.38);
+  background: #fffefa;
+  box-shadow: 0 9px 22px rgba(27,49,41,.075);
+}
+.list .en {
+  overflow-wrap: anywhere;
+  font-size: 1.03rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+.list .ar {
+  flex: 0 0 auto;
+  color: var(--teal);
+  font-family: var(--arabic);
+  font-size: 1.55rem;
+  font-weight: 700;
+  direction: rtl;
+  text-align: right;
+}
+.list a.new {
+  border-color: rgba(36,92,80,.55);
+  background: #eaf1eb;
+  box-shadow: inset 3px 0 0 var(--teal);
+}
+.empty {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px dashed #c9cec4;
+  border-radius: 16px;
+  color: var(--muted);
+  text-align: center;
+  background: rgba(255,254,250,.55);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 38px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+.link {
+  padding: 4px 0;
+  border: 0;
+  color: var(--teal);
+  background: none;
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+.link:hover { color: var(--brass); text-decoration: underline; text-underline-offset: 4px; }
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: none;
+}
+.back:hover { color: var(--brass); }
+.detail {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(25px, 6vw, 44px);
+  border: 1px solid rgba(36,92,80,.12);
+  border-radius: 22px;
+  background: rgba(255,254,250,.94);
+  box-shadow: 0 18px 48px rgba(27,49,41,.08);
+}
+.detail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(90deg, var(--teal), #7f9b83, var(--brass));
+}
+.detail h2 {
+  margin: 0;
+  color: #183b33;
+  font-size: clamp(2.2rem, 8vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.detail .arabic {
+  margin: 18px 0 10px;
+  padding: 7px 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--brass);
+  font-family: var(--arabic);
+  font-size: clamp(2.8rem, 10vw, 4rem);
+  line-height: 1.45;
+  direction: rtl;
+  text-align: right;
+}
+.detail h3 {
+  margin: 25px 0 7px;
+  color: var(--teal);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.detail p {
+  max-width: 62ch;
+  margin: 0;
+  color: #34443e;
+  font-size: 1.08rem;
+  line-height: 1.8;
+}
+.detail .example {
+  padding: 13px 16px;
+  border-left: 3px solid var(--brass);
+  border-radius: 0 10px 10px 0;
+  background: #f5f3ec;
+  color: #37463f;
+  font-style: italic;
+}
+.detail .example-ar {
+  margin-top: 12px;
+  color: var(--teal);
+  font-family: var(--arabic);
+  font-size: 1.5rem;
+  direction: rtl;
+  text-align: right;
+}
+.remove {
+  margin-top: 30px;
+  padding: 10px 15px;
+  border: 1px solid rgba(166,78,69,.25);
+  border-radius: 10px;
+  color: var(--danger);
+  background: #fff9f7;
+  font-size: .9rem;
+  font-weight: 700;
+  transition: background .18s ease, border-color .18s ease;
+}
+.remove:hover { border-color: var(--danger); background: #fff0ed; }
+@media (max-width: 560px) {
+  main { width: min(100% - 28px, 760px); padding-top: 38px; }
+  form { gap: 6px; padding: 6px; border-radius: 15px; }
+  input[type="text"] { padding: 11px 10px; font-size: .98rem; }
+  .primary { min-height: 45px; padding: 0 15px; font-size: .94rem; }
+  .list { grid-template-columns: 1fr; gap: 8px; }
+  .list a { min-height: 64px; }
+  .tools { gap: 10px 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detail { animation: rise .32s cubic-bezier(.2,.75,.25,1); }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* ============ SETTINGS ============ */
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+/* ================================== */
+
+const STORE_KEY = "wordbook.entries.v1";
+const app = document.getElementById("app");
+
+function loadEntries() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+function saveEntries(list) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch {}
+}
+const byWord = (a, b) => a.word.localeCompare(b.word);
+let entries = loadEntries().sort(byWord);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children) if (c) node.append(c);
+  return node;
+}
+
+/* ---------- API key (asked once, kept on this device only) ---------- */
+const KEY_STORE = "wordbook.apikey.v1";
+function getKey() {
+  let key = "";
+  try { key = localStorage.getItem(KEY_STORE) || ""; } catch {}
+  if (!key) {
+    key = (window.prompt("Paste your Gemini API key (it is saved only on this device):") || "").trim();
+    if (key) { try { localStorage.setItem(KEY_STORE, key); } catch {} }
+  }
+  return key;
+}
+function changeKey() {
+  const key = (window.prompt("Paste a new Gemini API key:") || "").trim();
+  if (key) { try { localStorage.setItem(KEY_STORE, key); } catch {} renderHome("API key saved."); }
+}
+
+/* ---------- Gemini ---------- */
+async function lookUp(word) {
+  const key = getKey();
+  if (!key) throw new Error("A Gemini API key is needed to look up words.");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const body = {
+    contents: [{
+      parts: [{
+        text:
+          `The user typed this English word: "${word}".\n` +
+          `If it is a real English word (fix an obvious typo if needed), set isWord to true and fill the fields:\n` +
+          `- word: the correct English word in lowercase\n` +
+          `- arabic: the most common Arabic meaning (a word or short phrase, with no diacritics)\n` +
+          `- description: one short plain-English sentence explaining the word\n` +
+          `- example: one simple English sentence using the word\n` +
+          `- exampleArabic: the Arabic translation of that sentence\n` +
+          `If it is not a real English word, set isWord to false and leave the other fields as empty strings.`
+      }]
+    }],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          isWord: { type: "BOOLEAN" },
+          word: { type: "STRING" },
+          arabic: { type: "STRING" },
+          description: { type: "STRING" },
+          example: { type: "STRING" },
+          exampleArabic: { type: "STRING" }
+        },
+        required: ["isWord", "word", "arabic", "description", "example", "exampleArabic"]
+      }
+    }
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 403) { try { localStorage.removeItem(KEY_STORE); } catch {} }
+    let msg = `Request failed (${res.status}).`;
+    try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch {}
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+  let parsed;
+  try { parsed = JSON.parse(text.replace(/```json|```/g, "").trim()); }
+  catch { throw new Error("Gemini returned an unreadable answer. Try again."); }
+  return parsed;
+}
+
+/* ---------- Backup ---------- */
+function exportEntries() {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: "wordbook-backup.json" });
+  document.body.append(a); a.click(); a.remove();
+}
+function importEntries(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const incoming = JSON.parse(reader.result);
+      if (!Array.isArray(incoming)) throw new Error();
+      let added = 0;
+      for (const x of incoming) {
+        if (x && x.word && x.arabic && !entries.some(e => e.word === x.word)) { entries.push(x); added++; }
+      }
+      entries.sort(byWord);
+      saveEntries(entries);
+      renderHome(`Restored ${added} new word${added === 1 ? "" : "s"}.`);
+    } catch {
+      renderHome("That file isn't a valid backup.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Views ---------- */
+function renderHome(notice, highlight) {
+  const input = el("input", {
+    type: "text", id: "word", placeholder: "Type an English word",
+    autocomplete: "off", autocapitalize: "none", spellcheck: "false",
+    "aria-label": "English word"
+  });
+  const btn = el("button", { class: "primary", type: "submit", text: "Look up" });
+  const status = el("div", { class: "status", role: "status", "aria-live": "polite", text: notice || "" });
+
+  const form = el("form", {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const typed = input.value.trim();
+      if (!typed) return;
+      if (/\s/.test(typed)) {
+        status.className = "status error";
+        status.textContent = "Enter one word at a time.";
+        return;
+      }
+      const existing = entries.find(x => x.word === typed.toLowerCase());
+      if (existing) { renderHome(`"${existing.word}" is already in your list.`, existing.word); return; }
+
+      btn.disabled = true;
+      status.className = "status";
+      status.textContent = `Looking up "${typed}"…`;
+      try {
+        const r = await lookUp(typed);
+        if (!r.isWord || !r.arabic) {
+          status.className = "status error";
+          status.textContent = `"${typed}" doesn't look like an English word. Check the spelling.`;
+          return;
+        }
+        const word = r.word.toLowerCase();
+        entries = entries.filter(x => x.word !== word);
+        entries.push({
+          word, arabic: r.arabic, description: r.description,
+          example: r.example, exampleArabic: r.exampleArabic
+        });
+        entries.sort(byWord);
+        saveEntries(entries);
+        renderHome(`Added "${word}".`, word);
+      } catch (err) {
+        status.className = "status error";
+        status.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  }, input, btn);
+
+  const list = el("ul", { class: "list" });
+  let lastLetter = "";
+  for (const e of entries) {
+    const letter = e.word[0].toUpperCase();
+    if (letter !== lastLetter) {
+      list.append(el("li", { class: "letter", text: letter }));
+      lastLetter = letter;
+    }
+    list.append(el("li", {},
+      el("a", {
+        href: "#/word/" + encodeURIComponent(e.word),
+        "data-word": e.word,
+        class: e.word === highlight ? "new" : ""
+      },
+        el("span", { class: "en", text: e.word }),
+        el("span", { class: "ar", lang: "ar", dir: "rtl", text: e.arabic })
+      )
+    ));
+  }
+
+  const fileInput = el("input", {
+    type: "file", accept: "application/json,.json", hidden: "",
+    onchange: (ev) => { if (ev.target.files[0]) importEntries(ev.target.files[0]); }
+  });
+  const tools = el("div", { class: "tools" },
+    el("button", { class: "link", type: "button", text: "Save backup", onclick: exportEntries }),
+    el("button", { class: "link", type: "button", text: "Restore backup", onclick: () => fileInput.click() }),
+    el("button", { class: "link", type: "button", text: "Change API key", onclick: changeKey }),
+    fileInput
+  );
+
+  app.replaceChildren(
+    el("h1", { text: "Word Book" }),
+    el("p", { class: "sub", text: "English words with Arabic meanings." }),
+    form, status,
+    entries.length ? el("p", { class: "count", text: `${entries.length} word${entries.length === 1 ? "" : "s"}` }) : null,
+    entries.length ? list : el("p", { class: "empty", text: "No words yet. Type one above to add it to your list." }),
+    tools
+  );
+  input.focus({ preventScroll: true });
+  if (highlight) {
+    const row = list.querySelector("a.new");
+    if (row) row.scrollIntoView({ block: "center" });
+  }
+}
+
+function renderDetail(word) {
+  const e = entries.find(x => x.word === word);
+  if (!e) { location.hash = "#/"; return; }
+
+  const card = el("article", { class: "detail" },
+    el("h2", { text: e.word }),
+    el("div", { class: "arabic", lang: "ar", dir: "rtl", text: e.arabic }),
+    el("h3", { text: "Meaning" }),
+    el("p", { text: e.description }),
+    el("h3", { text: "Example" }),
+    el("p", { class: "example", text: e.example }),
+    e.exampleArabic ? el("div", { class: "example-ar", lang: "ar", dir: "rtl", text: e.exampleArabic }) : null,
+    el("button", {
+      class: "remove", type: "button", text: "Remove word",
+      onclick: () => {
+        entries = entries.filter(x => x.word !== e.word);
+        saveEntries(entries);
+        location.hash = "#/";
+      }
+    })
+  );
+
+  app.replaceChildren(
+    el("a", { class: "back", href: "#/", text: "‹ All words" }),
+    card
+  );
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Router ---------- */
+function route() {
+  const m = location.hash.match(/^#\/word\/(.+)$/);
+  if (m) renderDetail(decodeURIComponent(m[1]));
+  else renderHome();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
